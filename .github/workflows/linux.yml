@@ -1,14 +1,23 @@
 # The Linux build and its tests on GitHub: linux/container-build.sh --test, as on a PC (Ubuntu 22.04 in a container,
 # so the mod and the AppImage run on that system and everything newer), against RS Re-ARMed's checkout at the release
-# whose Linux edition the mod is for. On every push to port/linux, and by hand (Actions, Linux build, Run workflow).
-# What it makes is the run's artifact, kept 30 days: the AppImage (the installer, with the mod inside) and
-# songbridge.so. A zip keeps no file modes: make the AppImage executable again after unpacking it.
+# whose Linux edition the mod is for. On every push to port/linux, by hand (Actions, Linux build, Run workflow), and
+# for a release (release.yml calls it). What it makes is the run's artifact, kept 30 days: the AppImage (the installer,
+# with the mod inside) and songbridge.so. A zip keeps no file modes: make the AppImage executable again after
+# unpacking it. An artifact is for someone signed in to GitHub; a release is for anyone.
 name: Linux build
 
 on:
   push:
     branches: [port/linux]
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      artifact:
+        description: the artifact's name
+        value: ${{ jobs.linux.outputs.artifact }}
+      version:
+        description: the mod's version (VERSION)
+        value: ${{ jobs.linux.outputs.version }}
 
 permissions:
   contents: read
@@ -18,6 +27,9 @@ jobs:
     name: Linux
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.build.outputs.name }}
+      version: ${{ steps.build.outputs.version }}
     env:
       TZ: UTC
       CONTAINER_ENGINE: docker
@@ -46,6 +58,7 @@ jobs:
           app=build/Re-ARMed_Song_Bridge-$version-x86_64.AppImage
           [[ -s $app ]] || { echo "::error::the build made no $app"; exit 1; }
           echo "name=Re-ARMed_Song_Bridge-$version-$(git rev-parse --short HEAD)-linux" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           {
             echo "Built against $RS_REARMED_REPO at $RS_REARMED_REF."
             echo

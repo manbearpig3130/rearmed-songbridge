@@ -1,0 +1,68 @@
+# A release of the Linux build, for anyone to download without signing in to GitHub: push a tag named
+# v<VERSION>-linux.<n> (v0.3.1-linux.1, then v0.3.1-linux.2 for a rebuild of the same version) on a commit of
+# port/linux, and this builds and tests it (linux.yml) and makes a pre-release of that tag with the AppImage and
+# songbridge.so. The name says Linux and the release is marked a pre-release, so it is never taken for one of the
+# original project's own releases (v<VERSION>, the Mac's).
+#   git tag v0.3.1-linux.1 port/linux && git push origin v0.3.1-linux.1
+name: Linux release
+
+on:
+  push:
+    tags: ['v*-linux.*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/linux.yml
+
+  release:
+    name: Release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: dist
+
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          case $TAG in
+            "v$VERSION-linux."[0-9]*) ;;
+            *) echo "::error::the tag $TAG is not v$VERSION-linux.<n>: VERSION says $VERSION"; exit 1 ;;
+          esac
+          cd dist
+          app=Re-ARMed_Song_Bridge-$VERSION-x86_64.AppImage
+          [[ -s $app && -s songbridge.so ]] || { echo "::error::the build's artifact lacks $app or songbridge.so"; exit 1; }
+          upstream=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.parent.html_url // empty')
+          short=${GITHUB_SHA::7}
+          if [[ -n $upstream ]]; then
+            what="the original project's mod ($upstream) with the Linux port from this fork's port/linux branch, at $short, which is offered to the original as a pull request"
+          else
+            what="the mod with the Linux port from this fork's port/linux branch, at $short"
+          fi
+          {
+            echo "An unofficial Linux build of Re-ARMed Song Bridge $VERSION, for RS Re-ARMed's Linux edition (1.23.0 or"
+            echo "later, on x86-64 Linux). It is $what."
+            echo "Until the port is there, a problem with this build belongs here, not with the original project."
+            echo
+            echo "Download $app, make it executable (chmod +x, or the file's Properties: Allow executing),"
+            echo "open it and install. It needs Python 3 with GTK 3, as RS Re-ARMed's installer does. songbridge.so is the"
+            echo "mod alone, for putting into RS Re-ARMed's mods folder by hand (~/.local/share/rs-rearmed/mods)."
+            echo
+            echo '```'
+            sha256sum "$app" songbridge.so
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" "$app" songbridge.so --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Re-ARMed Song Bridge $VERSION for Linux (unofficial build)" --notes-file notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
