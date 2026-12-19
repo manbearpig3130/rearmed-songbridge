@@ -43,6 +43,8 @@ as it does in the Mac edition.
 
 The app uses the system's Python 3 with GTK 3 (PyGObject), as RS Re-ARMed's installer does; a desktop has them.
 `Re-ARMed_Song_Bridge-<version>-x86_64.AppImage --menu` adds it to the applications menu (`--no-menu` takes it out).
+Without that, the app writes an entry that no menu shows, `~/.local/share/applications/rearmed-songbridge.desktop`, so
+that KDE Plasma gives its window the app's icon.
 The settings are in `~/.local/share/rs-rearmed/songbridge.ini`, and what is kept of feedpaks in
 `~/.cache/rs-rearmed/songbridge`. Needs RS Re-ARMed 1.23.0 or later, its first release with the Linux edition.
 
