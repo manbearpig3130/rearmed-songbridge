@@ -51,6 +51,10 @@ game's songs with the other, link its `dlc` into a folder of the other's, as abo
 
     ln -s ~/.local/share/rs-rearmed/game/dlc ~/.local/share/rs-rearmed/learn-play/game/dlc/mac-edition
 
+On arm64 Linux, where RS Re-ARMed runs Learn & Play alone, `Re-ARMed_Song_Bridge-<version>-aarch64.AppImage` installs
+the arm64 `songbridge.so` into `learn-play/mods` alone (built, and tested under emulation; not released, and not yet
+run on an arm64 PC).
+
 ## Feedpaks (experimental)
 
 A [feedpak](https://github.com/got-feedBack/feedpak-spec) in `dlc` or a folder below it (`x.feedpak`, the zip or the
@@ -122,13 +126,15 @@ On GitHub, every push and pull request builds the Mac and Linux versions and run
 (`git tag v0.4.0 && git push origin v0.4.0`). `release.yml` builds and tests both again and makes a draft release
 of that tag with the Mac's zip, the Linux AppImage and `songbridge.so`; write its notes and publish it on GitHub.
 
-On Linux (x86-64), the same `./build.sh` makes `build/songbridge.so` (it needs a C compiler and zlib's headers), and
-`--install` puts it into `~/.local/share/rs-rearmed/mods` and `.../learn-play/mods`, for each game installed. What
+On Linux (x86-64 or arm64), the same `./build.sh` makes `build/songbridge.so` (it needs a C compiler and zlib's
+headers), and `--install` puts it into `~/.local/share/rs-rearmed/mods` and `.../learn-play/mods`, for each game
+installed (on arm64 Learn & Play's alone; plain `char` is signed there, as RS Re-ARMed builds it). What
 macOS has and Linux has not is in `linux/`: the CommonCrypto calls and `mergesort` (`linux/compat.c`, behind
 `linux/compat`), the installer app (`linux/gui`, Python and GTK 3), and the scripts:
 
     linux/container-build.sh         # build/songbridge.so and the AppImage, built on Ubuntu 22.04 (podman or docker)
     linux/container-build.sh --test  # the same after linux/test.sh in that container
+    linux/container-build.sh aarch64 [--test]  # the same for arm64, into build/aarch64 (emulated on an x86-64 PC)
     linux/test.sh                    # the tests that need no game, on Linux
     linux/appimage.sh                # the AppImage of what ./build.sh made, on this system
 
