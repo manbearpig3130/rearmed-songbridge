@@ -147,7 +147,11 @@ if [ "${1:-}" = --install ]; then
     if pgrep -xq Rocksmith2014 || pgrep -xq rs2014_lp; then echo "quit the game first" >&2; exit 1; fi
   fi
   found=0
-  for dir in "$home" "$home/learn-play"; do
+  # (the Mac game's folder, the home, and Learn & Play's; on arm64 Linux Learn & Play's alone: the Mac game's x86-64
+  # code runs only on x86-64, and RS Re-ARMed's arm64 build is Learn & Play's)
+  set -- "$home" "$home/learn-play"
+  if [ $linux = 1 ] && [ "$machine" = aarch64 ]; then set -- "$home/learn-play"; fi
+  for dir in "$@"; do
     [ -d "$dir/game" ] || continue
     mkdir -p "$dir/mods"
     # a new file renamed over the old one, never a loaded library overwritten in place
