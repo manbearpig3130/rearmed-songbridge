@@ -60,11 +60,15 @@ class Window(Gtk.ApplicationWindow):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin=20)
         self.add(box)
         box.pack_start(label("Song Bridge", "page-title"), False, False, 0)
-        box.pack_start(label("Each game of RS Re-ARMed plays the other platform's songs, and feedpak song packages "
-                             "(experimental), straight from its dlc folder: the Mac game reads PC songs (_p.psarc), "
-                             "Learn & Play Mac songs (_m.psarc). Needs RS Re-ARMed for Linux, 1.23.0 or later; Learn & Play, "
-                             "the release that runs it on Linux.", "dim"),
-                       False, False, 0)
+        about = ("Each game of RS Re-ARMed plays the other platform's songs, and feedpak song packages "
+                 "(experimental), straight from its dlc folder: the Mac game reads PC songs (_p.psarc), "
+                 "Learn & Play Mac songs (_m.psarc). Needs RS Re-ARMed for Linux, 1.23.0 or later; Learn & Play, "
+                 "the release that runs it on Linux.")
+        if not inst.mac_game_here():  # (arm64 Linux: Learn & Play alone)
+            about = ("Learn & Play in RS Re-ARMed plays Mac songs (_m.psarc), and feedpak song packages "
+                     "(experimental), straight from its dlc folder. Needs the release of RS Re-ARMed that runs "
+                     "Learn & Play on arm64 Linux.")
+        box.pack_start(label(about, "dim"), False, False, 0)
         box.pack_start(Gtk.Separator(), False, False, 0)
 
         status = Gtk.Box(spacing=10)

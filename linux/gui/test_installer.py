@@ -18,8 +18,12 @@ class InstallerTests(unittest.TestCase):
         self.root = tempfile.mkdtemp(prefix="songbridge-app-")
         self.home = os.path.join(self.root, "home")
         os.makedirs(self.home)
+        # (an x86-64 PC's, where both games run, on any machine the tests run on; arm64 Linux's in its own tests)
+        self.machine = inst.MACHINE
+        inst.MACHINE = "x86_64"
 
     def tearDown(self):
+        inst.MACHINE = self.machine
         shutil.rmtree(self.root, ignore_errors=True)
 
     def library(self, version, name="lib"):
@@ -152,6 +156,35 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.home, "mods")))
         self.assertEqual(i.songs_folder, os.path.join(self.home, "learn-play", "game", "dlc"))
         self.assertEqual(i.settings_path, os.path.join(self.home, "songbridge.ini"))
+
+    def test_arm64_learn_and_play_alone(self):
+        inst.MACHINE = "aarch64"
+        self.game()  # (a Mac game's folder too, copied from an x86-64 PC: no program here loads its mods)
+        self.game("learn-play")
+        i = self.make("1.0.0")
+        i.refresh()
+        self.assertEqual(i.edition_names, ["Learn & Play"])
+        i.install()
+        self.assertEqual((i.state, i.version), (inst.INSTALLED, "1.0.0"))
+        self.assertEqual(i.message, "Installed for Learn & Play. Start RS Re-ARMed to use it.")
+        self.assertTrue(inst.same_file(self.installed("learn-play"), i.bundled))
+        self.assertFalse(os.path.exists(os.path.join(self.home, "mods")))
+        self.assertEqual(i.songs_folder, os.path.join(self.home, "learn-play", "game", "dlc"))
+        self.assertEqual(i.settings_path, os.path.join(self.home, "songbridge.ini"))
+        os.makedirs(os.path.join(self.home, "mods"))
+        shutil.copyfile(self.library("0.9.0", "mac"), self.installed())  # another machine's, left as it is
+        i.uninstall()
+        self.assertEqual(i.state, inst.NOT_INSTALLED)
+        self.assertFalse(os.path.exists(self.installed("learn-play")))
+        self.assertTrue(os.path.exists(self.installed()))
+
+    def test_arm64_no_learn_and_play(self):
+        inst.MACHINE = "aarch64"
+        self.game()  # the Mac game's alone
+        i = self.make()
+        i.refresh()
+        self.assertEqual(i.state, inst.NO_REARMED)
+        self.assertIsNone(i.songs_folder)
 
     def test_one_game_lacks_it(self):
         self.game()

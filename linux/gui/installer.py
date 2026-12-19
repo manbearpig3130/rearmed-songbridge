@@ -4,9 +4,10 @@ It installs the mod the app carries (songbridge.so beside this file, put there b
 mods folders: <home>/mods for the Mac game, <home>/learn-play/mods for Learn & Play, the same file in both, as the Mac
 app does. RS Re-ARMed loads what is there when the game starts. <home> is RS Re-ARMed's home on Linux:
 $RS_NATIVE_HOME, else $XDG_DATA_HOME/rs-rearmed, else ~/.local/share/rs-rearmed. A game is installed when its folder
-has a game/.
+has a game/. On arm64 Linux the game is Learn & Play alone (mac_game_here).
 """
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -25,6 +26,16 @@ NO_BUNDLED_LIBRARY = "noBundledLibrary"  # the app was run without the mod besid
 
 # The games RS Re-ARMed runs on Linux, as the Mac app's editions: (name, folder in the home)
 EDITIONS = (("the Mac game", ""), ("Learn & Play", "learn-play"))
+# The machine: the Mac game's x86-64 code runs as it is, so not on arm64 Linux ("aarch64": Linux's name for it; the
+# Mac's is "arm64", where the tests run as on x86-64), where RS Re-ARMed's build is Learn & Play's alone, as is the
+# mod this app carries there
+MACHINE = platform.machine()
+
+
+def mac_game_here():
+    """The Mac game runs here. Where it can't, the app finds, installs into and removes from Learn & Play alone, even
+    in a home that has the Mac game's folder too (copied from an x86-64 PC)."""
+    return MACHINE != "aarch64"
 # Their programs' process names: the Mac game's, Learn & Play's
 PROCESSES = ("rs-rearmed", "rs2014_lp")
 
@@ -140,7 +151,7 @@ class Installer:
     def editions(self):
         """The installed games: [(name, folder)], each folder with its game/ and mods/"""
         out = []
-        for name, sub in EDITIONS:
+        for name, sub in EDITIONS if mac_game_here() else EDITIONS[1:]:
             folder = os.path.join(self.home, sub) if sub else self.home
             if os.path.isdir(os.path.join(folder, "game")):
                 out.append((name, folder))
